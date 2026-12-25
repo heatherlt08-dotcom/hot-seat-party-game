@@ -1,0 +1,103 @@
+import type { TriviaQuestion } from "./types";
+
+export const TRIVIA: TriviaQuestion[] = [
+  // Easy
+  { id: "e01", tier: "easy", prompt: "How many continents are there on Earth?", choices: ["5", "6", "7", "8"], correctIndex: 2 },
+  { id: "e02", tier: "easy", prompt: "Which planet is known as the Red Planet?", choices: ["Venus", "Mars", "Jupiter", "Mercury"], correctIndex: 1 },
+  { id: "e03", tier: "easy", prompt: "How many sides does a hexagon have?", choices: ["5", "6", "7", "8"], correctIndex: 1 },
+  { id: "e04", tier: "easy", prompt: "What is the largest ocean on Earth?", choices: ["Atlantic", "Indian", "Arctic", "Pacific"], correctIndex: 3 },
+  { id: "e05", tier: "easy", prompt: "Who painted the Mona Lisa?", choices: ["Michelangelo", "Raphael", "Leonardo da Vinci", "Donatello"], correctIndex: 2 },
+  { id: "e06", tier: "easy", prompt: "What is the chemical formula for water?", choices: ["CO2", "H2O", "O2", "NaCl"], correctIndex: 1 },
+  { id: "e07", tier: "easy", prompt: "How many days are in a leap year?", choices: ["364", "365", "366", "367"], correctIndex: 2 },
+  { id: "e08", tier: "easy", prompt: "What is the capital of France?", choices: ["Lyon", "Marseille", "Paris", "Nice"], correctIndex: 2 },
+  { id: "e09", tier: "easy", prompt: "What is the largest mammal?", choices: ["African elephant", "Blue whale", "Giraffe", "Hippopotamus"], correctIndex: 1 },
+  { id: "e10", tier: "easy", prompt: "How many players does one soccer team have on the field?", choices: ["9", "10", "11", "12"], correctIndex: 2 },
+  { id: "e11", tier: "easy", prompt: "Which gas do plants absorb from the air for photosynthesis?", choices: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correctIndex: 2 },
+  { id: "e12", tier: "easy", prompt: "What is frozen water called?", choices: ["Steam", "Ice", "Frost only", "Hail only"], correctIndex: 1 },
+  { id: "e13", tier: "easy", prompt: "How many hours are in a day?", choices: ["12", "18", "24", "36"], correctIndex: 2 },
+  { id: "e14", tier: "easy", prompt: "What is the closest star to Earth?", choices: ["Polaris", "The Sun", "Alpha Centauri", "Sirius"], correctIndex: 1 },
+  { id: "e15", tier: "easy", prompt: "What is the capital of Japan?", choices: ["Osaka", "Kyoto", "Tokyo", "Nagoya"], correctIndex: 2 },
+  { id: "e16", tier: "easy", prompt: "How many colors are traditionally listed in a rainbow?", choices: ["5", "6", "7", "8"], correctIndex: 2 },
+  { id: "e17", tier: "easy", prompt: "What is the tallest living animal?", choices: ["Elephant", "Giraffe", "Moose", "Camel"], correctIndex: 1 },
+  { id: "e18", tier: "easy", prompt: "Which ocean is the smallest?", choices: ["Indian", "Atlantic", "Southern", "Arctic"], correctIndex: 3 },
+  { id: "e19", tier: "easy", prompt: "How many legs does a spider have?", choices: ["6", "8", "10", "12"], correctIndex: 1 },
+  { id: "e20", tier: "easy", prompt: "What do bees collect from flowers to make honey?", choices: ["Pollen only", "Nectar", "Sap", "Dew"], correctIndex: 1 },
+  { id: "e21", tier: "easy", prompt: "Which shape has three sides?", choices: ["Square", "Triangle", "Pentagon", "Circle"], correctIndex: 1 },
+
+  // Medium
+  { id: "m01", tier: "medium", prompt: "What is the chemical symbol for gold?", choices: ["Ag", "Au", "Gd", "Go"], correctIndex: 1 },
+  { id: "m02", tier: "medium", prompt: "Who wrote Romeo and Juliet?", choices: ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"], correctIndex: 1 },
+  { id: "m03", tier: "medium", prompt: "In what year did the Titanic sink?", choices: ["1905", "1912", "1918", "1923"], correctIndex: 1 },
+  { id: "m04", tier: "medium", prompt: "How many bones are in the adult human body?", choices: ["186", "206", "226", "256"], correctIndex: 1 },
+  { id: "m05", tier: "medium", prompt: "What is the smallest country in the world by area?", choices: ["Monaco", "San Marino", "Vatican City", "Liechtenstein"], correctIndex: 2 },
+  { id: "m06", tier: "medium", prompt: "Who developed the theory of relativity?", choices: ["Isaac Newton", "Niels Bohr", "Albert Einstein", "Galileo Galilei"], correctIndex: 2 },
+  { id: "m07", tier: "medium", prompt: "What is the hardest natural substance?", choices: ["Quartz", "Steel", "Diamond", "Granite"], correctIndex: 2 },
+  { id: "m08", tier: "medium", prompt: "What is the capital of Australia?", choices: ["Sydney", "Melbourne", "Canberra", "Perth"], correctIndex: 2 },
+  { id: "m09", tier: "medium", prompt: "How many strings does a standard violin have?", choices: ["3", "4", "5", "6"], correctIndex: 1 },
+  { id: "m10", tier: "medium", prompt: "Who painted The Starry Night?", choices: ["Claude Monet", "Vincent van Gogh", "Paul Cezanne", "Edgar Degas"], correctIndex: 1 },
+  { id: "m11", tier: "medium", prompt: "Which element has atomic number 1?", choices: ["Helium", "Hydrogen", "Oxygen", "Carbon"], correctIndex: 1 },
+  { id: "m12", tier: "medium", prompt: "Who was the first person to walk on the Moon?", choices: ["Buzz Aldrin", "Yuri Gagarin", "Neil Armstrong", "John Glenn"], correctIndex: 2 },
+  { id: "m13", tier: "medium", prompt: "What is the capital of Canada?", choices: ["Toronto", "Vancouver", "Montreal", "Ottawa"], correctIndex: 3 },
+  { id: "m14", tier: "medium", prompt: "How many hearts does an octopus have?", choices: ["1", "2", "3", "4"], correctIndex: 2 },
+  { id: "m15", tier: "medium", prompt: "In what year did World War II end?", choices: ["1943", "1944", "1945", "1946"], correctIndex: 2 },
+  { id: "m16", tier: "medium", prompt: "Which vitamin does the body make with help from sunlight?", choices: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"], correctIndex: 2 },
+  { id: "m17", tier: "medium", prompt: "Who wrote the novel 1984?", choices: ["Aldous Huxley", "George Orwell", "Ray Bradbury", "H. G. Wells"], correctIndex: 1 },
+  { id: "m18", tier: "medium", prompt: "What is the largest hot desert on Earth?", choices: ["Gobi", "Kalahari", "Sahara", "Arabian"], correctIndex: 2 },
+  { id: "m19", tier: "medium", prompt: "How many players are on a basketball team on the court?", choices: ["4", "5", "6", "7"], correctIndex: 1 },
+  { id: "m20", tier: "medium", prompt: "What is the main ingredient in traditional Japanese miso soup?", choices: ["Soybean paste", "Rice vinegar", "Seaweed jelly", "Fish sauce"], correctIndex: 0 },
+  { id: "m21", tier: "medium", prompt: "Which blood type is often called the universal donor for red cells?", choices: ["AB positive", "O negative", "A positive", "B negative"], correctIndex: 1 },
+
+  // Hard
+  { id: "h01", tier: "hard", prompt: "What is the smallest bone in the human body?", choices: ["Incus", "Malleus", "Stapes", "Hyoid"], correctIndex: 2 },
+  { id: "h02", tier: "hard", prompt: "Which country has the most time zones, including overseas territories?", choices: ["Russia", "United States", "France", "China"], correctIndex: 2 },
+  { id: "h03", tier: "hard", prompt: "Which letter does not appear in the name of any U.S. state?", choices: ["Q", "X", "Z", "J"], correctIndex: 0 },
+  { id: "h04", tier: "hard", prompt: "What is the rarest of the eight main blood types?", choices: ["O negative", "B negative", "A negative", "AB negative"], correctIndex: 3 },
+  { id: "h05", tier: "hard", prompt: "Who was the first woman to win a Nobel Prize?", choices: ["Rosalind Franklin", "Marie Curie", "Ada Lovelace", "Lise Meitner"], correctIndex: 1 },
+  { id: "h06", tier: "hard", prompt: "What is the capital of Bhutan?", choices: ["Kathmandu", "Thimphu", "Paro", "Gangtok"], correctIndex: 1 },
+  { id: "h07", tier: "hard", prompt: "Which planet rotates on its side, with an axial tilt of about 98 degrees?", choices: ["Neptune", "Saturn", "Uranus", "Venus"], correctIndex: 2 },
+  { id: "h08", tier: "hard", prompt: "In what year was the first iPhone released?", choices: ["2005", "2006", "2007", "2008"], correctIndex: 2 },
+  { id: "h09", tier: "hard", prompt: "What is the national animal of Scotland?", choices: ["Lion", "Stag", "Unicorn", "Golden eagle"], correctIndex: 2 },
+  { id: "h10", tier: "hard", prompt: "How many time zones does Russia span?", choices: ["9", "10", "11", "12"], correctIndex: 2 },
+  { id: "h11", tier: "hard", prompt: "What is the deepest known ocean trench?", choices: ["Tonga Trench", "Puerto Rico Trench", "Java Trench", "Mariana Trench"], correctIndex: 3 },
+  { id: "h12", tier: "hard", prompt: "Who is credited with discovering penicillin?", choices: ["Louis Pasteur", "Alexander Fleming", "Joseph Lister", "Robert Koch"], correctIndex: 1 },
+  { id: "h13", tier: "hard", prompt: "What is the most abundant gas in Earth's atmosphere?", choices: ["Oxygen", "Carbon dioxide", "Nitrogen", "Argon"], correctIndex: 2 },
+  { id: "h14", tier: "hard", prompt: "Which language has the most native speakers?", choices: ["English", "Hindi", "Spanish", "Mandarin Chinese"], correctIndex: 3 },
+  { id: "h15", tier: "hard", prompt: "What is the smallest prime number?", choices: ["0", "1", "2", "3"], correctIndex: 2 },
+  { id: "h16", tier: "hard", prompt: "Who composed The Four Seasons?", choices: ["Bach", "Vivaldi", "Handel", "Mozart"], correctIndex: 1 },
+  { id: "h17", tier: "hard", prompt: "How many edges does a cube have?", choices: ["6", "8", "12", "16"], correctIndex: 2 },
+  { id: "h18", tier: "hard", prompt: "What is the boiling point of water at sea level in Fahrenheit?", choices: ["100", "180", "212", "220"], correctIndex: 2 },
+  { id: "h19", tier: "hard", prompt: "Which organ produces insulin?", choices: ["Liver", "Pancreas", "Kidney", "Spleen"], correctIndex: 1 },
+  { id: "h20", tier: "hard", prompt: "What is the capital of New Zealand?", choices: ["Auckland", "Christchurch", "Wellington", "Hamilton"], correctIndex: 2 },
+  { id: "h21", tier: "hard", prompt: "How many hearts does an earthworm have?", choices: ["1", "2", "5", "8"], correctIndex: 2 },
+
+  // Wildcard
+  { id: "w01", tier: "wildcard", prompt: "A group of flamingos is called a what?", choices: ["A flock", "A flamboyance", "A colony", "A blush"], correctIndex: 1 },
+  { id: "w02", tier: "wildcard", prompt: "Which fruit is botanically a berry, while a strawberry is not?", choices: ["Raspberry", "Banana", "Blackberry", "Mulberry"], correctIndex: 1 },
+  { id: "w03", tier: "wildcard", prompt: "How long does sunlight take to reach Earth, approximately?", choices: ["8 seconds", "8 minutes", "8 hours", "8 days"], correctIndex: 1 },
+  { id: "w04", tier: "wildcard", prompt: "What is the only mammal capable of true flight?", choices: ["Flying squirrel", "Bat", "Sugar glider", "Colugo"], correctIndex: 1 },
+  { id: "w05", tier: "wildcard", prompt: "Which planet is the hottest in our solar system?", choices: ["Mercury", "Venus", "Mars", "Jupiter"], correctIndex: 1 },
+  { id: "w06", tier: "wildcard", prompt: "What is a group of crows called?", choices: ["A parliament", "A murder", "A congress", "A conspiracy of ravens only"], correctIndex: 1 },
+  { id: "w07", tier: "wildcard", prompt: "How many months have 28 days?", choices: ["1", "2", "6", "12"], correctIndex: 3 },
+  { id: "w08", tier: "wildcard", prompt: "Which animal can sleep standing up?", choices: ["Horse", "Cat", "Rabbit", "Pig"], correctIndex: 0 },
+  { id: "w09", tier: "wildcard", prompt: "What is the loudest animal on Earth relative to its size, often cited as the pistol shrimp?", choices: ["Howler monkey", "Pistol shrimp", "Lion", "Blue whale"], correctIndex: 1 },
+  { id: "w10", tier: "wildcard", prompt: "Which of these U.S. state names is a palindrome?", choices: ["Ohio", "Utah", "Iowa", "None of these"], correctIndex: 3 },
+  { id: "w11", tier: "wildcard", prompt: "What is the fear of long words called?", choices: ["Hippopotomonstrosesquippedaliophobia", "Arachnophobia", "Claustrophobia", "Agoraphobia"], correctIndex: 0 },
+  { id: "w12", tier: "wildcard", prompt: "Which sea creature has three hearts and blue blood?", choices: ["Jellyfish", "Octopus", "Starfish", "Sea cucumber"], correctIndex: 1 },
+  { id: "w13", tier: "wildcard", prompt: "What is the only food that never spoils?", choices: ["Rice", "Honey", "Salt", "Dried beans"], correctIndex: 1 },
+  { id: "w14", tier: "wildcard", prompt: "A slug has how many noses?", choices: ["0", "1", "2", "4"], correctIndex: 1 },
+  { id: "w15", tier: "wildcard", prompt: "The 1904 St. Louis World's Fair, often linked to the popular ice cream cone, was held in which country?", choices: ["Italy", "United States", "France", "England"], correctIndex: 1 },
+  { id: "w16", tier: "wildcard", prompt: "What color is a polar bear's skin?", choices: ["White", "Pink", "Black", "Gray"], correctIndex: 2 },
+  { id: "w17", tier: "wildcard", prompt: "Which bird can fly backwards?", choices: ["Swift", "Hummingbird", "Kingfisher", "Swallow"], correctIndex: 1 },
+  { id: "w18", tier: "wildcard", prompt: "Which of these chili peppers is the hottest?", choices: ["Jalapeno", "Habanero", "Carolina Reaper", "Cayenne"], correctIndex: 2 },
+  { id: "w19", tier: "wildcard", prompt: "How many time zones does China officially use?", choices: ["1", "3", "5", "9"], correctIndex: 0 },
+  { id: "w20", tier: "wildcard", prompt: "Which animal's fingerprints are so similar to humans that they have been confused at crime scenes?", choices: ["Chimpanzee", "Koala", "Gorilla", "Orangutan"], correctIndex: 1 },
+  { id: "w21", tier: "wildcard", prompt: "What is a group of owls called?", choices: ["A parliament", "A wisdom", "A stare", "A hoot"], correctIndex: 0 },
+];
+
+export function questionsByTier(tier: TriviaQuestion["tier"]): TriviaQuestion[] {
+  return TRIVIA.filter((q) => q.tier === tier);
+}
+
+export function findQuestion(id: string, custom: TriviaQuestion[] = []): TriviaQuestion | undefined {
+  return custom.find((q) => q.id === id) ?? TRIVIA.find((q) => q.id === id);
+}
