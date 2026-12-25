@@ -47,8 +47,8 @@ export function createRoomState(code: string, hostName: string): { state: RoomSt
   const host: Player = {
     id: newId(),
     tokenHash: hashToken(token),
-    name: cleanName(hostName) || "Host",
-    role: "host",
+    name: cleanName(hostName) || "Player",
+    role: "lobby",
     connectedAt: now(),
     lastSeen: now(),
   };
@@ -66,7 +66,7 @@ export function createRoomState(code: string, hostName: string): { state: RoomSt
     bankedThisRun: 0,
     round: null,
     lastSafeHaven: 0,
-    hostNote: "",
+    hostNote: "Pick your seat. Anyone can claim Host, Contestant, or Critic.",
     roundNumber: 0,
   };
   return { state, playerId: host.id, token };
@@ -112,26 +112,52 @@ export function joinRoom(state: RoomState, name: string, existing?: { playerId: 
   };
   state.players.push(player);
   state.scores[player.id] = emptyScore(player);
-  autoAssignLobby(state);
   touch(state);
   return { playerId: player.id, token };
 }
 
-function autoAssignLobby(state: RoomState): void {
-  if (state.phase !== "lobby") return;
-  const hasContestant = state.players.some((p) => p.role === "contestant");
-  const guessers = state.players.filter((p) => p.role === "guesser").length;
-  for (const player of state.players) {
-    if (player.role !== "lobby") continue;
-    if (!hasContestant && !state.players.some((p) => p.role === "contestant")) {
-      player.role = "contestant";
-      continue;
-    }
-    if (state.players.filter((p) => p.role === "guesser").length < 4) {
-      player.role = "guesser";
+function seatsOpen(state: RoomState): boolean {
+  return state.phase === "lobby" || state.phase === "run_over";
+}
+
+function hostOf(state: RoomState): Player | undefined {
+  return state.players.find((p) => p.role === "host");
+}
+
+function applyRole(state: RoomState, target: Player, role: Role): void {
+  if (target.role === role) return;
+  if (role === "host") {
+    const currentHost = hostOf(state);
+    if (currentHost && currentHost.id !== target.id) {
+      throw new GameError("The Host seat is filled. Ask them to step down first.");
     }
   }
-  void guessers;
+  if (role === "contestant") {
+    const current = state.players.find((p) => p.role === "contestant");
+    if (current && current.id !== target.id) {
+      throw new GameError("The Hot Seat is filled. Ask them to step out first.");
+    }
+  }
+  if (role === "guesser") {
+    const guessers = guessersOf(state).filter((p) => p.id !== target.id).length;
+    if (guessers >= 4) throw new GameError("All 4 Critic seats are filled.");
+  }
+  target.role = role;
+}
+
+export function claimRole(state: RoomState, actor: Player, role: Role): void {
+  if (!seatsOpen(state)) {
+    throw new GameError("Roles can change in the lobby or after a Hot Seat run.");
+  }
+  if (role !== "host" && role !== "contestant" && role !== "guesser" && role !== "lobby") {
+    throw new GameError("Pick Host, Contestant, Critic, or Lobby.");
+  }
+  applyRole(state, actor, role);
+  state.hostNote =
+    role === "lobby"
+      ? `${actor.name} stepped back to the Lobby.`
+      : `${actor.name} claimed ${role === "contestant" ? "Contestant" : role === "guesser" ? "Critic" : "Host"}.`;
+  touch(state);
 }
 
 function requireHost(player: Player): void {
@@ -170,47 +196,37 @@ function pickQuestion(state: RoomState, tier?: Tier): TriviaQuestion {
 }
 
 export function setRole(state: RoomState, actor: Player, targetId: string, role: Role): void {
-  requireHost(actor);
-  if (state.phase !== "lobby" && state.phase !== "run_over") {
+  if (!seatsOpen(state)) {
     throw new GameError("Roles can change in the lobby or after a Hot Seat run.");
   }
   const target = state.players.find((p) => p.id === targetId);
   if (!target) throw new GameError("Player not found.");
-  if (target.role === "host" && role !== "host") {
-    throw new GameError("The Host seat stays with the Host. Rotate the Hot Seat instead.");
+  if (actor.id !== target.id) requireHost(actor);
+  if (role === "host" && actor.role === "host" && target.id !== actor.id) {
+    actor.role = "lobby";
   }
-  if (role === "host" && target.id !== actor.id) {
-    throw new GameError("Only the current Host can hold the Host role.");
-  }
-  if (role === "contestant") {
-    for (const player of state.players) {
-      if (player.role === "contestant") player.role = "guesser";
-    }
-  }
-  if (role === "guesser") {
-    const guessers = guessersOf(state).filter((p) => p.id !== target.id).length;
-    if (guessers >= 4 && target.role !== "guesser") {
-      throw new GameError("There are already 4 Guessers.");
-    }
-  }
-  target.role = role;
+  applyRole(state, target, role);
   touch(state);
 }
 
 export function startGame(state: RoomState, actor: Player): void {
   requireHost(actor);
+  if (!seatsOpen(state) && state.phase !== "reveal") {
+    throw new GameError("Start from the lobby or after a run.");
+  }
   const contestant = state.players.find((p) => p.role === "contestant");
   const guessers = guessersOf(state);
+  if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
   if (!contestant) throw new GameError("Pick a Contestant for the Hot Seat.");
-  if (guessers.length !== 4) throw new GameError("Need exactly 4 Guessers to start.");
-  state.currentRung = -1;
-  state.runPoints = 0;
-  state.bankedThisRun = 0;
-  state.lastSafeHaven = 0;
-  state.round = null;
-  state.phase = "lobby";
-  state.hostNote = `${contestant.name} is in the Hot Seat. Host: start the first question.`;
-  touch(state);
+  if (guessers.length !== 4) throw new GameError("Need exactly 4 Critics to start.");
+  if (state.phase === "run_over" || state.phase === "lobby") {
+    state.currentRung = -1;
+    state.runPoints = 0;
+    state.bankedThisRun = 0;
+    state.lastSafeHaven = 0;
+    state.round = null;
+  }
+  startQuestion(state, actor);
 }
 
 export function startQuestion(state: RoomState, actor: Player, tier?: Tier): void {
@@ -226,8 +242,9 @@ export function startQuestion(state: RoomState, actor: Player, tier?: Tier): voi
     state.runPoints = 0;
     state.lastSafeHaven = 0;
   }
+  if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
   contestantOf(state);
-  if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Guessers.");
+  if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Critics.");
   const question = pickQuestion(state, tier);
   state.roundNumber += 1;
   state.round = {
@@ -241,7 +258,7 @@ export function startQuestion(state: RoomState, actor: Player, tier?: Tier): voi
     truthVotes: null,
   };
   state.phase = "answering";
-  state.hostNote = "Contestant is answering. Guessers wait.";
+  state.hostNote = "Contestant is answering. Critics wait.";
   touch(state);
 }
 
@@ -275,8 +292,9 @@ export function addCustomQuestion(
       state.runPoints = 0;
       state.lastSafeHaven = 0;
     }
+    if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
     contestantOf(state);
-    if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Guessers.");
+    if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Critics.");
     state.usedQuestionIds.push(question.id);
     state.roundNumber += 1;
     state.round = {
@@ -312,17 +330,17 @@ export function openVoting(state: RoomState, actor: Player): void {
   requireHost(actor);
   if (state.phase !== "explaining" || !state.round) throw new GameError("Wait for the Contestant to lock an answer.");
   state.phase = "voting";
-  state.hostNote = "Guessers are voting privately.";
+  state.hostNote = "Critics are voting privately.";
   touch(state);
 }
 
 export function submitVote(state: RoomState, actor: Player, vote: Vote): void {
-  if (actor.role !== "guesser") throw new GameError("Only Guessers vote.", 403);
+  if (actor.role !== "guesser") throw new GameError("Only Critics vote.", 403);
   if (state.phase !== "voting" || !state.round) throw new GameError("Voting is not open.");
   if (vote !== "truth" && vote !== "bluff") throw new GameError("Vote Truth or Bluff.");
   state.round.votes[actor.id] = vote;
   const locked = Object.keys(state.round.votes).length;
-  state.hostNote = `${locked} of 4 Guessers locked in.`;
+  state.hostNote = `${locked} of 4 Critics locked in.`;
   touch(state);
 }
 
@@ -331,7 +349,7 @@ export function reveal(state: RoomState, actor: Player): void {
   if (state.phase !== "voting" || !state.round) throw new GameError("Voting is not open.");
   const guessers = guessersOf(state);
   if (guessers.some((g) => !state.round!.votes[g.id])) {
-    throw new GameError("Wait until all 4 Guessers lock in.");
+    throw new GameError("Wait until all 4 Critics lock in.");
   }
   const toldTruth = Boolean(state.round.contestantCorrect);
   const truthVotes = guessers.filter((g) => state.round!.votes[g.id] === "truth").length;
@@ -414,7 +432,7 @@ export function bankAndWalk(state: RoomState, actor: Player): void {
 
 export function rotateHotSeat(state: RoomState, actor: Player, nextContestantId?: string): void {
   requireHost(actor);
-  if (state.phase !== "run_over" && state.phase !== "lobby" && state.phase !== "reveal") {
+  if (!seatsOpen(state) && state.phase !== "reveal") {
     throw new GameError("Rotate after a reveal or when a run ends.");
   }
   const eligible = state.players.filter((p) => p.role !== "host");
@@ -524,6 +542,20 @@ export function publicView(state: RoomState, viewer: Player): PublicView {
       guessers.length === 4,
     unusedQuestions: allQuestions(state).filter((q) => !state.usedQuestionIds.includes(q.id)).length,
     hostNote: state.hostNote,
+    seats: {
+      host: state.players.filter((p) => p.role === "host").length,
+      contestant: state.players.filter((p) => p.role === "contestant").length,
+      guesser: guessers.length,
+    },
+    hostCorrectIndex: role === "host" && round ? round.question.correctIndex : null,
+    hostVotes:
+      role === "host" && round
+        ? guessers.map((g) => ({
+            playerId: g.id,
+            name: g.name,
+            vote: round.votes[g.id] ?? null,
+          }))
+        : null,
   };
 }
 

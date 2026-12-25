@@ -102,6 +102,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--gold); }
 .btn-truth { background: var(--truth); color: #042015; }
 .btn-bluff { background: var(--bluff); color: white; }
 .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn:disabled { opacity: 0.45; }
 
 .topbar {

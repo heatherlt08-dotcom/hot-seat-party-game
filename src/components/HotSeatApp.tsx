@@ -43,6 +43,11 @@ function accuracy(correct: number, total: number): string {
   return `${Math.round((correct / total) * 100)}%`;
 }
 
+function roleLabel(role: string): string {
+  if (role === "guesser") return "critic";
+  return role;
+}
+
 export function HotSeatApp() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -196,7 +201,7 @@ export function HotSeatApp() {
             </button>
           ) : (
             <button className="btn btn-gold" type="submit" disabled={busy || !name.trim()}>
-              Host a new game
+              Create a room
             </button>
           )}
           {code.length === 4 ? (
@@ -205,7 +210,7 @@ export function HotSeatApp() {
             </p>
           ) : (
             <p className="tiny" style={{ marginTop: 10 }}>
-              Host creates a 4-letter code. Everyone else joins from their phone.
+              Create a room, share the QR code, then everyone picks a seat on their own phone.
             </p>
           )}
         </form>
@@ -216,7 +221,7 @@ export function HotSeatApp() {
   return (
     <main className="app">
       <div className="topbar">
-        <span className="pill">{view.you.role}</span>
+        <span className="pill">{roleLabel(view.you.role)}</span>
         <span className="pill">{view.code}</span>
         <button className="pill" type="button" onClick={() => setShowQr(true)}>
           Join / QR
@@ -231,9 +236,13 @@ export function HotSeatApp() {
         <Lobby view={view} isHost={isHost} busy={busy} act={act} onQr={() => setShowQr(true)} onCustom={() => setCustomOpen(true)} />
       ) : null}
 
-      {view.phase === "answering" ? <Answering view={view} busy={busy} act={act} /> : null}
-      {view.phase === "explaining" ? <Explaining view={view} isHost={isHost} busy={busy} act={act} /> : null}
-      {view.phase === "voting" ? <Voting view={view} isHost={isHost} guessers={guessers} busy={busy} act={act} /> : null}
+      {isHost && view.phase !== "lobby" && view.phase !== "run_over" ? (
+        <HostDashboard view={view} critics={guessers} busy={busy} act={act} />
+      ) : null}
+
+      {view.phase === "answering" && !isHost ? <Answering view={view} busy={busy} act={act} /> : null}
+      {view.phase === "explaining" && !isHost ? <Explaining view={view} isHost={isHost} busy={busy} act={act} /> : null}
+      {view.phase === "voting" && !isHost ? <Voting view={view} isHost={isHost} guessers={guessers} busy={busy} act={act} /> : null}
       {view.phase === "reveal" || view.phase === "decision" || (view.reveal && view.phase === "run_over") ? (
         <Reveal view={view} busy={busy} act={act} />
       ) : null}
@@ -244,8 +253,8 @@ export function HotSeatApp() {
             Rotate Hot Seat
           </button>
           <div style={{ height: 10 }} />
-          <button className="btn btn-dark" disabled={busy} onClick={() => act("startQuestion")}>
-            Same Contestant, new run
+          <button className="btn btn-dark" disabled={busy || !view.canStart} onClick={() => act("startGame")}>
+            Start next run
           </button>
         </div>
       ) : null}
@@ -340,26 +349,63 @@ function Lobby({
   onQr: () => void;
   onCustom: () => void;
 }) {
+  const seats = view.seats ?? { host: 0, contestant: 0, guesser: 0 };
+  const myRole = view.you.role;
+  const hostOpen = seats.host === 0 || myRole === "host";
+  const contestantOpen = seats.contestant === 0 || myRole === "contestant";
+  const guesserOpen = seats.guesser < 4 || myRole === "guesser";
+
   return (
     <>
-      {isHost ? (
-        <section className="panel">
-          <h3 style={{ textAlign: "center" }}>Scan to join</h3>
-          <p className="room-code">{view.code}</p>
-          <QrJoin code={view.code} large />
-          <p className="tiny" style={{ textAlign: "center", marginTop: 10 }}>
-            Players scan this code, type a name, and tap Join.
-          </p>
-        </section>
-      ) : (
-        <section className="panel">
-          <p className="room-code">{view.code}</p>
-          <p className="note">Waiting in the lobby. Host will start when 1 Contestant and 4 Guessers are set.</p>
-          <button className="btn btn-dark" type="button" onClick={onQr}>
-            Show join QR
+      <section className="panel">
+        <h3>Pick your seat</h3>
+        <p className="tiny" style={{ margin: "8px 0 12px" }}>
+          Host {seats.host}/1 · Contestant {seats.contestant}/1 · Critics {seats.guesser}/4
+        </p>
+        <div className="role-grid">
+          <button
+            className={`btn ${myRole === "host" ? "btn-gold" : "btn-dark"}`}
+            disabled={busy || !hostOpen}
+            onClick={() => act("claimRole", { role: "host" })}
+          >
+            Host ({seats.host}/1)
           </button>
-        </section>
-      )}
+          <button
+            className={`btn ${myRole === "contestant" ? "btn-gold" : "btn-dark"}`}
+            disabled={busy || !contestantOpen}
+            onClick={() => act("claimRole", { role: "contestant" })}
+          >
+            Contestant ({seats.contestant}/1)
+          </button>
+          <button
+            className={`btn ${myRole === "guesser" ? "btn-gold" : "btn-dark"}`}
+            disabled={busy || !guesserOpen}
+            onClick={() => act("claimRole", { role: "guesser" })}
+          >
+            Critic ({seats.guesser}/4)
+          </button>
+          <button
+            className={`btn ${myRole === "lobby" ? "btn-gold" : "btn-dark"}`}
+            disabled={busy || myRole === "lobby"}
+            onClick={() => act("claimRole", { role: "lobby" })}
+          >
+            Back to Lobby
+          </button>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h3 style={{ textAlign: "center" }}>Scan to join</h3>
+        <p className="room-code">{view.code}</p>
+        <QrJoin code={view.code} large />
+        <p className="tiny" style={{ textAlign: "center", marginTop: 10 }}>
+          Everyone scans this code, types a name, and picks a seat.
+        </p>
+        <div style={{ height: 10 }} />
+        <button className="btn btn-dark" type="button" onClick={onQr}>
+          Join / QR
+        </button>
+      </section>
 
       <section className="panel">
         <h3>Players</h3>
@@ -369,18 +415,19 @@ function Lobby({
               <strong>{player.name}</strong>
               <div className="tiny">{player.online ? "Online" : "Away"}</div>
             </div>
-            {isHost && player.role !== "host" ? (
+            {isHost ? (
               <select
                 value={player.role}
                 onChange={(e) => act("setRole", { targetId: player.id, role: e.target.value as Role })}
                 style={{ width: 140, margin: 0 }}
               >
+                <option value="host">Host</option>
                 <option value="contestant">Contestant</option>
-                <option value="guesser">Guesser</option>
+                <option value="guesser">Critic</option>
                 <option value="lobby">Lobby</option>
               </select>
             ) : (
-              <span className="role-chip">{player.role}</span>
+              <span className="role-chip">{roleLabel(player.role)}</span>
             )}
           </div>
         ))}
@@ -388,19 +435,97 @@ function Lobby({
 
       {isHost ? (
         <section className="panel">
-          <button className="btn btn-gold" disabled={busy || !view.canStart} onClick={() => act("startQuestion")}>
-            Start question
+          <button className="btn btn-gold" disabled={busy || !view.canStart} onClick={() => act("startGame")}>
+            Start Game
           </button>
           <div style={{ height: 10 }} />
-          <button className="btn btn-dark" disabled={busy} onClick={onCustom}>
+          <button className="btn btn-dark" disabled={busy || !view.canStart} onClick={onCustom}>
             Custom question
           </button>
           <p className="tiny" style={{ marginTop: 10 }}>
-            {view.unusedQuestions} unused trivia questions left in the bank.
+            {view.canStart
+              ? `${view.unusedQuestions} unused trivia questions left in the bank.`
+              : "Need 1 Host, 1 Contestant, and 4 Critics to start."}
           </p>
         </section>
-      ) : null}
+      ) : (
+        <section className="panel">
+          <p className="note">
+            {view.canStart ? "Seats are filled. Waiting for the Host to start." : "Pick an open seat. The Host starts when 1 Host, 1 Contestant, and 4 Critics are seated."}
+          </p>
+        </section>
+      )}
     </>
+  );
+}
+
+function HostDashboard({
+  view,
+  critics,
+  busy,
+  act,
+}: {
+  view: PublicView;
+  critics: PublicView["players"];
+  busy: boolean;
+  act: (type: string, extra?: Record<string, unknown>) => Promise<void>;
+}) {
+  const correct =
+    view.hostCorrectIndex !== null && view.question ? view.question.choices[view.hostCorrectIndex] : null;
+  return (
+    <section className="panel">
+      <p className="tiny">Host dashboard</p>
+      {view.question ? (
+        <>
+          <h3>{view.question.prompt}</h3>
+          <div style={{ height: 10 }} />
+          {view.question.choices.map((choice, index) => (
+            <div key={choice} className={`choice ${view.hostCorrectIndex === index ? "claimed" : ""}`}>
+              {choice}
+              {view.hostCorrectIndex === index ? " · correct" : ""}
+              {view.claimedIndex === index ? " · contestant pick" : ""}
+            </div>
+          ))}
+        </>
+      ) : (
+        <p className="note">Waiting for the next question.</p>
+      )}
+      <p className="note">Correct answer: {correct ?? "—"}</p>
+      <p className="note">Contestant pick: {view.claimedAnswer ?? "Still choosing"}</p>
+      {view.secretResult ? (
+        <div className={view.secretResult === "right" ? "secret-right" : "secret-wrong"}>
+          {view.secretResult === "right" ? "Telling the truth" : "Bluffing"}
+        </div>
+      ) : (
+        <p className="note">Truth or bluff unlocks after the Contestant answers.</p>
+      )}
+      <p className="note">Ladder: {view.runPoints.toLocaleString("en-US")} pts</p>
+      <div className="vote-grid" style={{ margin: "12px 0" }}>
+        {(view.hostVotes ?? critics.map((c) => ({ playerId: c.id, name: c.name, vote: null }))).map((row) => (
+          <div key={row.playerId} className="player">
+            <span>{row.name}</span>
+            <span className={row.vote ? "locked" : "waiting"}>
+              {row.vote === "truth" ? "TRUTH" : row.vote === "bluff" ? "BLUFF" : "Waiting"}
+            </span>
+          </div>
+        ))}
+      </div>
+      {view.phase === "explaining" ? (
+        <button className="btn btn-gold" disabled={busy} onClick={() => act("openVoting")}>
+          Open voting
+        </button>
+      ) : null}
+      {view.phase === "voting" ? (
+        <button className="btn btn-gold" disabled={busy || view.votesLocked < 4} onClick={() => act("reveal")}>
+          Reveal
+        </button>
+      ) : null}
+      {view.phase === "reveal" ? (
+        <button className="btn btn-gold" disabled={busy} onClick={() => act("startQuestion")}>
+          Next question
+        </button>
+      ) : null}
+    </section>
   );
 }
 
@@ -432,9 +557,10 @@ function Answering({
       <section className="panel">
         <p className="tiny">Host view · Contestant is answering</p>
         <h3>{view.question.prompt}</h3>
-        {view.question.choices.map((choice) => (
-          <div key={choice} className="choice">
+        {view.question.choices.map((choice, index) => (
+          <div key={choice} className={`choice ${view.hostCorrectIndex === index ? "claimed" : ""}`}>
             {choice}
+            {view.hostCorrectIndex === index ? " · correct" : ""}
           </div>
         ))}
       </section>
@@ -520,7 +646,7 @@ function Voting({
           </div>
         )
       ) : (
-        <p className="note">Guessers are voting on their own phones.</p>
+        <p className="note">Critics are voting on their own phones.</p>
       )}
       {isHost ? (
         <>
@@ -601,9 +727,9 @@ function Leaderboard({ view }: { view: PublicView }) {
           <tr>
             <th>Name</th>
             <th>Hot Seat</th>
-            <th>Guesser</th>
+            <th>Critic</th>
             <th>Total</th>
-            <th>BS</th>
+            <th>Accuracy</th>
           </tr>
         </thead>
         <tbody>

@@ -105,4 +105,7 @@ export type PublicView = {
   canStart: boolean;
   unusedQuestions: number;
   hostNote: string;
+  seats: { host: number; contestant: number; guesser: number };
+  hostCorrectIndex: number | null;
+  hostVotes: { playerId: string; name: string; vote: Vote | null }[] | null;
 };

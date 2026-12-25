@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const body = await readBody<{ name?: string }>(request);
     const name = cleanName(body.name ?? "");
-    if (!name) throw new GameError("Enter your name to host.");
+    if (!name) throw new GameError("Enter your name to create a room.");
     const created = await createRoom(name);
     return json(created);
   } catch (error) {

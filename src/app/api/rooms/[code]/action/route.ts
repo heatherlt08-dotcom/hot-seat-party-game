@@ -1,6 +1,7 @@
 import {
   addCustomQuestion,
   bankAndWalk,
+  claimRole,
   findPlayer,
   keepGoing,
   openVoting,
@@ -46,6 +47,9 @@ export async function POST(request: Request, context: { params: Promise<{ code: 
     const view = await mutate(code, (state) => {
       const actor = findPlayer(state, body.playerId!, body.token!);
       switch (body.type) {
+        case "claimRole":
+          claimRole(state, actor, body.role ?? "lobby");
+          break;
         case "setRole":
           setRole(state, actor, body.targetId ?? "", body.role ?? "lobby");
           break;
