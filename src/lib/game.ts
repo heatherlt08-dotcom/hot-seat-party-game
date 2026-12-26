@@ -14,6 +14,16 @@ import type {
 import { cleanName, hashToken, newId, newToken } from "./crypto";
 
 const ONLINE_MS = 12_000;
+const MIN_CRITICS = 1;
+const MAX_CRITICS = 8;
+
+function criticsReady(count: number): boolean {
+  return count >= MIN_CRITICS && count <= MAX_CRITICS;
+}
+
+function truthVotesNeeded(criticCount: number): number {
+  return Math.ceil(criticCount / 2);
+}
 
 export class GameError extends Error {
   status: number;
@@ -161,7 +171,7 @@ function applyRole(state: RoomState, target: Player, role: Role): void {
   }
   if (role === "guesser") {
     const guessers = guessersOf(state).filter((p) => p.id !== target.id).length;
-    if (guessers >= 4) throw new GameError("All 4 Critic seats are filled.");
+    if (guessers >= MAX_CRITICS) throw new GameError("All 8 Critic seats are filled.");
   }
   target.role = role;
 }
@@ -239,7 +249,7 @@ export function startGame(state: RoomState, actor: Player): void {
   const guessers = guessersOf(state);
   if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
   if (!contestant) throw new GameError("Pick a Contestant for the Hot Seat.");
-  if (guessers.length !== 4) throw new GameError("Need exactly 4 Critics to start.");
+  if (!criticsReady(guessers.length)) throw new GameError("Need 1 to 8 Critics to start.");
   if (state.phase === "run_over" || state.phase === "lobby") {
     state.currentRung = -1;
     state.runPoints = 0;
@@ -265,7 +275,7 @@ export function startQuestion(state: RoomState, actor: Player, tier?: Tier): voi
   }
   if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
   contestantOf(state);
-  if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Critics.");
+  if (!criticsReady(guessersOf(state).length)) throw new GameError("Need 1 to 8 Critics.");
   const question = pickQuestion(state, tier);
   state.roundNumber += 1;
   state.round = {
@@ -315,7 +325,7 @@ export function addCustomQuestion(
     }
     if (!hostOf(state)) throw new GameError("Someone needs to claim Host.");
     contestantOf(state);
-    if (guessersOf(state).length !== 4) throw new GameError("Need exactly 4 Critics.");
+    if (!criticsReady(guessersOf(state).length)) throw new GameError("Need 1 to 8 Critics.");
     state.usedQuestionIds.push(question.id);
     state.roundNumber += 1;
     state.round = {
@@ -361,7 +371,7 @@ export function submitVote(state: RoomState, actor: Player, vote: Vote): void {
   if (vote !== "truth" && vote !== "bluff") throw new GameError("Vote Truth or Bluff.");
   state.round.votes[actor.id] = vote;
   const locked = Object.keys(state.round.votes).length;
-  state.hostNote = `${locked} of 4 Critics locked in.`;
+  state.hostNote = `${locked} of ${guessersOf(state).length} Critics locked in.`;
   touch(state);
 }
 
@@ -370,7 +380,7 @@ export function reveal(state: RoomState, actor: Player): void {
   if (state.phase !== "voting" || !state.round) throw new GameError("Voting is not open.");
   const guessers = guessersOf(state);
   if (guessers.some((g) => !state.round!.votes[g.id])) {
-    throw new GameError("Wait until all 4 Critics lock in.");
+    throw new GameError("Wait until every Critic locks in.");
   }
   const toldTruth = Boolean(state.round.contestantCorrect);
   const truthVotes = guessers.filter((g) => state.round!.votes[g.id] === "truth").length;
@@ -378,7 +388,7 @@ export function reveal(state: RoomState, actor: Player): void {
   let caught = false;
   if (toldTruth) {
     climbed = true;
-  } else if (truthVotes >= 2) {
+  } else if (truthVotes >= truthVotesNeeded(guessers.length)) {
     climbed = true;
   } else {
     caught = true;
@@ -457,7 +467,7 @@ export function rotateHotSeat(state: RoomState, actor: Player, nextContestantId?
     throw new GameError("Rotate after a reveal or when a run ends.");
   }
   const eligible = state.players.filter((p) => p.role !== "host");
-  if (eligible.length < 5) throw new GameError("Need 5 players besides the Host to rotate.");
+  if (eligible.length < 2) throw new GameError("Need a Contestant and at least 1 Critic to rotate.");
   let next = nextContestantId ? eligible.find((p) => p.id === nextContestantId) : undefined;
   if (!next) {
     const current = state.players.find((p) => p.role === "contestant");
@@ -477,8 +487,8 @@ export function rotateHotSeat(state: RoomState, actor: Player, nextContestantId?
     player.role = player.id === next.id ? "contestant" : "guesser";
   }
   const guessers = guessersOf(state);
-  if (guessers.length > 4) {
-    for (const extra of guessers.slice(4)) extra.role = "lobby";
+  if (guessers.length > MAX_CRITICS) {
+    for (const extra of guessers.slice(MAX_CRITICS)) extra.role = "lobby";
   }
   state.currentRung = -1;
   state.runPoints = 0;
@@ -556,7 +566,7 @@ export function publicView(state: RoomState, viewer: Player): PublicView {
     canStart:
       state.players.some((p) => p.role === "host") &&
       state.players.some((p) => p.role === "contestant") &&
-      guessers.length === 4,
+      criticsReady(guessers.length),
     unusedQuestions: allQuestions(state).filter((q) => !state.usedQuestionIds.includes(q.id)).length,
     hostNote: state.hostNote,
     seats: {
@@ -583,7 +593,7 @@ export function stageView(state: RoomState): StageView {
   const claimedAnswer =
     claimedIndex !== null && round ? round.question.choices[claimedIndex] ?? null : null;
   const votesLocked = round ? Object.keys(round.votes).length : 0;
-  const votesRevealed = Boolean(round?.revealed) || votesLocked >= 4;
+  const votesRevealed = Boolean(round?.revealed) || (guessers.length > 0 && votesLocked >= guessers.length);
   const revealed = Boolean(round?.revealed);
   const contestant = state.players.find((p) => p.role === "contestant");
 
@@ -642,7 +652,7 @@ export function stageView(state: RoomState): StageView {
     canStart:
       state.players.some((p) => p.role === "host") &&
       state.players.some((p) => p.role === "contestant") &&
-      guessers.length === 4,
+      criticsReady(guessers.length),
     seats: {
       host: state.players.filter((p) => p.role === "host").length,
       contestant: state.players.filter((p) => p.role === "contestant").length,

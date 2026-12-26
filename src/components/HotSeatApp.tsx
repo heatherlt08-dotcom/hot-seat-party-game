@@ -389,14 +389,14 @@ function Lobby({
   const myRole = view.you.role;
   const hostOpen = seats.host === 0 || myRole === "host";
   const contestantOpen = seats.contestant === 0 || myRole === "contestant";
-  const guesserOpen = seats.guesser < 4 || myRole === "guesser";
+  const guesserOpen = seats.guesser < 8 || myRole === "guesser";
 
   return (
     <>
       <section className="panel">
         <h3>Pick your seat</h3>
         <p className="tiny" style={{ margin: "8px 0 12px" }}>
-          Host {seats.host}/1 · Contestant {seats.contestant}/1 · Critics {seats.guesser}/4
+          Host {seats.host}/1 · Contestant {seats.contestant}/1 · Critics {seats.guesser} (1–8)
         </p>
         <div className="role-grid">
           <button
@@ -418,7 +418,7 @@ function Lobby({
             disabled={busy || !guesserOpen}
             onClick={() => act("claimRole", { role: "guesser" })}
           >
-            Critic ({seats.guesser}/4)
+            Critic {seats.guesser} (1–8)
           </button>
           <button
             className={`btn ${myRole === "lobby" ? "btn-gold" : "btn-dark"}`}
@@ -481,13 +481,13 @@ function Lobby({
           <p className="tiny" style={{ marginTop: 10 }}>
             {view.canStart
               ? `${view.unusedQuestions} unused trivia questions left in the bank.`
-              : "Need 1 Host, 1 Contestant, and 4 Critics to start."}
+              : "Need 1 Host, 1 Contestant, and 1–8 Critics to start."}
           </p>
         </section>
       ) : (
         <section className="panel">
           <p className="note">
-            {view.canStart ? "Seats are filled. Waiting for the Host to start." : "Pick an open seat. The Host starts when 1 Host, 1 Contestant, and 4 Critics are seated."}
+            {view.canStart ? "Ready to start. Waiting for the Host." : "Pick an open seat. The Host starts with 1 Host, 1 Contestant, and 1–8 Critics."}
           </p>
         </section>
       )}
@@ -552,7 +552,7 @@ function HostDashboard({
         </button>
       ) : null}
       {view.phase === "voting" ? (
-        <button className="btn btn-gold" disabled={busy || view.votesLocked < 4} onClick={() => act("reveal")}>
+        <button className="btn btn-gold" disabled={busy || view.votesLocked < view.guesserCount} onClick={() => act("reveal")}>
           Reveal
         </button>
       ) : null}
@@ -699,12 +699,12 @@ function Voting({
               </div>
             ))}
           </div>
-          <button className="btn btn-gold" disabled={busy || view.votesLocked < 4} onClick={() => act("reveal")}>
-            Reveal
-          </button>
+        <button className="btn btn-gold" disabled={busy || view.votesLocked < view.guesserCount} onClick={() => act("reveal")}>
+          Reveal
+        </button>
         </>
       ) : (
-        <p className="tiny">{view.votesLocked} of 4 votes locked.</p>
+        <p className="tiny">{view.votesLocked} of {view.guesserCount} votes locked.</p>
       )}
     </section>
   );

@@ -122,7 +122,7 @@ function StageLobby({ view }: { view: StageView }) {
       <div className="stage-roster">
         <h2>Players</h2>
         <p className="stage-seats">
-          Host {view.seats.host}/1 · Contestant {view.seats.contestant}/1 · Critics {view.seats.guesser}/4
+          Host {view.seats.host}/1 · Contestant {view.seats.contestant}/1 · Critics {view.seats.guesser} (1–8)
         </p>
         {view.players.length === 0 ? <p className="note">Waiting for phones to join…</p> : null}
         {view.players.map((player) => (
@@ -171,7 +171,7 @@ function StageLocked({ view }: { view: StageView }) {
           </div>
         ))}
       </div>
-      <div className="stage-critics">
+      <div className={`stage-critics critics-${Math.min(Math.max(view.criticCards.length, 1), 8)}`}>
         {view.criticCards.map((card) => (
           <div className={`stage-critic ${card.vote ?? ""}`} key={card.playerId}>
             <strong>{card.name}</strong>
@@ -186,7 +186,7 @@ function StageLocked({ view }: { view: StageView }) {
           Truth {view.criticCards.filter((c) => c.vote === "truth").length} · Bluff {view.criticCards.filter((c) => c.vote === "bluff").length}
         </p>
       ) : (
-        <p className="note">{view.votesLocked} of 4 Critics locked in. Votes stay hidden until all 4 are in.</p>
+        <p className="note">{view.votesLocked} of {view.criticCards.length} Critics locked in. Votes stay hidden until every Critic is in.</p>
       )}
     </section>
   );
@@ -202,7 +202,7 @@ function StageReveal({ view }: { view: StageView }) {
       </div>
       <h2 className="stage-question">Correct answer: {reveal.correctAnswer}</h2>
       <p className="note">Contestant picked {reveal.claimedAnswer}</p>
-      <div className="stage-critics">
+      <div className={`stage-critics critics-${Math.min(Math.max(reveal.votes.length, 1), 8)}`}>
         {reveal.votes.map((vote) => (
           <div className={`stage-critic ${vote.vote}`} key={vote.playerId}>
             <strong>{vote.name}</strong>

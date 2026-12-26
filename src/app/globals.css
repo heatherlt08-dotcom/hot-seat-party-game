@@ -324,10 +324,17 @@ input:focus, textarea:focus, select:focus { border-color: var(--gold); }
 }
 .stage-critics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
   margin-top: 18px;
 }
+.stage-critics.critics-1 { grid-template-columns: minmax(220px, 360px); justify-content: center; }
+.stage-critics.critics-2 { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+.stage-critics.critics-3 { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
+.stage-critics.critics-5,
+.stage-critics.critics-6 { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
+.stage-critics.critics-7,
+.stage-critics.critics-8 { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
 .stage-critic {
   border-radius: 18px;
   padding: 16px;

@@ -261,6 +261,67 @@ async function main() {
   creatorView = await view(creator);
   assert(creatorView.you.role === "host", "another player can claim the open Host seat");
 
+  // 3-player game: 1 Host + 1 Contestant + 1 Critic. One Truth vote saves a bluff.
+  const trioRoom = await api("/api/rooms", { method: "POST", body: JSON.stringify({ screen: true }) });
+  const trioHost = await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: trioRoom.code, name: "Host3" }) });
+  const trioContestant = await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: trioRoom.code, name: "Seat3" }) });
+  const trioCritic = await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: trioRoom.code, name: "Critic3" }) });
+  await claim(trioHost, "host");
+  await claim(trioContestant, "contestant");
+  await claim(trioCritic, "guesser");
+  let trioView = await view(trioHost);
+  assert(trioView.canStart, "3-player lobby can start");
+  await custom(trioHost, "Trio bluff survive: pick Bravo");
+  await act(trioContestant, "submitAnswer", { choiceIndex: 0 });
+  await act(trioHost, "openVoting");
+  await act(trioCritic, "submitVote", { vote: "truth" });
+  let trioScreen = await stage(trioRoom.code);
+  assert(trioScreen.votesRevealed === true, "1/1 critic vote auto-reveals on Big Screen");
+  assert(trioScreen.reveal == null, "3-player stage still hides the real answer");
+  await act(trioHost, "reveal");
+  trioView = await view(trioContestant);
+  assert(trioView.reveal?.climbed === true, "1 of 1 Truth vote saves a bluff");
+  await act(trioContestant, "keepGoing");
+  await custom(trioHost, "Trio bluff caught: pick Bravo");
+  await act(trioContestant, "submitAnswer", { choiceIndex: 0 });
+  await act(trioHost, "openVoting");
+  await act(trioCritic, "submitVote", { vote: "bluff" });
+  await act(trioHost, "reveal");
+  trioView = await view(trioContestant);
+  assert(trioView.reveal?.caught === true, "1 of 1 Bluff vote catches a bluff");
+
+  // 10-player game: 8 Critics. 4 Truth votes save a bluff; 3 do not.
+  const bigRoom = await api("/api/rooms", { method: "POST", body: JSON.stringify({ screen: true }) });
+  const bigPhones = [];
+  for (const name of ["H10", "C10", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8"]) {
+    bigPhones.push(await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: bigRoom.code, name }) }));
+  }
+  const bigHost = bigPhones[0];
+  const bigContestant = bigPhones[1];
+  const bigCritics = bigPhones.slice(2);
+  await claim(bigHost, "host");
+  await claim(bigContestant, "contestant");
+  for (const critic of bigCritics) await claim(critic, "guesser");
+  let bigView = await view(bigHost);
+  assert(bigView.canStart && bigView.seats.guesser === 8, "8 Critics can start");
+  await custom(bigHost, "Eight critic survive: pick Bravo");
+  await act(bigContestant, "submitAnswer", { choiceIndex: 0 });
+  await act(bigHost, "openVoting");
+  await voteAll(bigCritics, ["truth", "truth", "truth", "truth", "bluff", "bluff", "bluff", "bluff"]);
+  let bigScreen = await stage(bigRoom.code);
+  assert(bigScreen.votesRevealed === true && bigScreen.criticCards.length === 8, "8/8 votes auto-reveal");
+  await act(bigHost, "reveal");
+  bigView = await view(bigContestant);
+  assert(bigView.reveal?.climbed === true, "4 of 8 Truth votes save a bluff");
+  await act(bigContestant, "keepGoing");
+  await custom(bigHost, "Eight critic caught: pick Bravo");
+  await act(bigContestant, "submitAnswer", { choiceIndex: 0 });
+  await act(bigHost, "openVoting");
+  await voteAll(bigCritics, ["truth", "truth", "truth", "bluff", "bluff", "bluff", "bluff", "bluff"]);
+  await act(bigHost, "reveal");
+  bigView = await view(bigContestant);
+  assert(bigView.reveal?.caught === true, "3 of 8 Truth votes catch a bluff");
+
   console.log(JSON.stringify({ ok: true, code: creator.code, host: "Avery", rotated: rotated.name }, null, 2));
 }
 
