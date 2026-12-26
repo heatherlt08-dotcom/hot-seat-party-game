@@ -61,10 +61,14 @@ export function HotSeatApp() {
   const [customChoices, setCustomChoices] = useState(["", "", "", ""]);
   const [customCorrect, setCustomCorrect] = useState(0);
   const [customTier, setCustomTier] = useState<Tier>("medium");
+  const [joinOpen, setJoinOpen] = useState(false);
 
   useEffect(() => {
     const prefill = roomFromUrl();
-    if (prefill) setCode(prefill);
+    if (prefill) {
+      setCode(prefill);
+      setJoinOpen(true);
+    }
     const existing = loadSession();
     if (existing && (!prefill || existing.code === prefill)) {
       setSession(existing);
@@ -98,6 +102,25 @@ export function HotSeatApp() {
       window.clearInterval(id);
     };
   }, [session, refresh]);
+
+  async function openBigScreen() {
+    setBusy(true);
+    setError("");
+    try {
+      if (code.length === 4) {
+        window.location.href = `/screen/${code}`;
+        return;
+      }
+      const created = await api<{ code: string }>("/api/rooms", {
+        method: "POST",
+        body: JSON.stringify({ screen: true }),
+      });
+      window.location.href = `/screen/${created.code}`;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open Big Screen");
+      setBusy(false);
+    }
+  }
 
   async function createRoom(event: FormEvent) {
     event.preventDefault();
@@ -181,7 +204,20 @@ export function HotSeatApp() {
       <main className="app">
         <p className="brand">Living room party game</p>
         <h1>HOT SEAT</h1>
-        <p className="sub">Six phones. One Hot Seat. Truth or bluff. Points only.</p>
+        <p className="sub">Laptop or TV on the big screen. Six phones. Truth or bluff. Points only.</p>
+        {code.length === 4 ? null : (
+        <div className="panel">
+          <button className="btn btn-gold" type="button" disabled={busy} onClick={openBigScreen}>
+            Open Big Screen (Laptop / TV)
+          </button>
+          <div style={{ height: 10 }} />
+          <button className="btn btn-dark" type="button" onClick={() => setJoinOpen(true)}>
+            Join on Phone
+          </button>
+          {error && !joinOpen ? <p className="error">{error}</p> : null}
+        </div>
+        )}
+        {joinOpen ? (
         <form className="panel" onSubmit={code ? joinRoom : createRoom}>
           <label htmlFor="name">Your name</label>
           <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={18} placeholder="Alex" autoComplete="nickname" autoFocus={code.length === 4} />
@@ -214,6 +250,7 @@ export function HotSeatApp() {
             </p>
           )}
         </form>
+        ) : null}
       </main>
     );
   }
@@ -568,8 +605,13 @@ function Answering({
   }
   return (
     <section className="panel">
-      <h3>Eyes on the Hot Seat</h3>
+        <h3>{view.question?.prompt ?? "Eyes on the Hot Seat"}</h3>
       <p className="note">The Contestant is locking in an answer. Get ready to judge the story.</p>
+      {view.question?.choices.map((choice, index) => (
+        <div key={choice} className="choice">
+          {String.fromCharCode(65 + index)}. {choice}
+        </div>
+      ))}
     </section>
   );
 }
@@ -589,7 +631,7 @@ function Explaining({
     <section className="panel">
       {view.secretResult ? (
         <div className={view.secretResult === "right" ? "secret-right" : "secret-wrong"}>
-          {view.secretResult === "right" ? "RIGHT" : "WRONG"}
+          {view.secretResult === "right" ? "RIGHT · Tell the Truth" : "WRONG · Bluff It!"}
         </div>
       ) : (
         <p className="note">Listen to the explanation. Voting opens next.</p>
@@ -627,7 +669,7 @@ function Voting({
     <section className="panel">
       {view.secretResult ? (
         <div className={view.secretResult === "right" ? "secret-right" : "secret-wrong"}>
-          {view.secretResult === "right" ? "RIGHT" : "WRONG"}
+          {view.secretResult === "right" ? "RIGHT · Tell the Truth" : "WRONG · Bluff It!"}
         </div>
       ) : null}
       {view.question ? <h3>{view.question.prompt}</h3> : null}

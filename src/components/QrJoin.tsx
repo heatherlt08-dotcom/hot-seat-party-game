@@ -8,7 +8,7 @@ export function joinUrlFor(code: string): string {
   return `${window.location.origin}/?room=${code}`;
 }
 
-export function QrJoin({ code, large = false }: { code: string; large?: boolean }) {
+export function QrJoin({ code, large = false, stage = false }: { code: string; large?: boolean; stage?: boolean }) {
   const [svg, setSvg] = useState("");
   const [url, setUrl] = useState(`/?room=${code}`);
 
@@ -19,7 +19,7 @@ export function QrJoin({ code, large = false }: { code: string; large?: boolean 
     QRCode.toString(next, {
       type: "svg",
       margin: 1,
-      width: large ? 280 : 220,
+      width: stage ? 360 : large ? 280 : 220,
       errorCorrectionLevel: "M",
       color: { dark: "#120c08", light: "#fff6dc" },
     })
@@ -32,10 +32,10 @@ export function QrJoin({ code, large = false }: { code: string; large?: boolean 
     return () => {
       cancelled = true;
     };
-  }, [code, large]);
+  }, [code, large, stage]);
 
   return (
-    <div className={`qr-card ${large ? "qr-card-large" : ""}`}>
+    <div className={`qr-card ${large ? "qr-card-large" : ""} ${stage ? "qr-card-stage" : ""}`}>
       <div className="qr-frame" aria-label={`QR code to join room ${code}`}>
         {svg ? <div className="qr-svg" dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="qr-fallback">QR</div>}
       </div>

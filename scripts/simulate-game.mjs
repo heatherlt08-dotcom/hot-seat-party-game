@@ -16,6 +16,19 @@ async function view(player) {
   return api(`/api/rooms/${player.code}?playerId=${player.playerId}&token=${player.token}`);
 }
 
+async function stage(code) {
+  return api(`/api/rooms/${code}/screen`);
+}
+
+function assertNoSpoilers(screen, label) {
+  const raw = JSON.stringify(screen);
+  assert(!("hostCorrectIndex" in screen), `${label}: screen must not include hostCorrectIndex`);
+  assert(!("secretResult" in screen), `${label}: screen must not include secretResult`);
+  assert(!("hostVotes" in screen), `${label}: screen must not include hostVotes`);
+  assert(!raw.includes("correctIndex") || screen.reveal, `${label}: correctIndex only after final reveal`);
+  assert(screen.reveal == null || screen.phase === "reveal" || screen.phase === "decision" || screen.phase === "run_over", `${label}: reveal payload too early`);
+}
+
 async function act(player, type, extra = {}) {
   return api(`/api/rooms/${player.code}/action`, {
     method: "POST",
@@ -47,10 +60,69 @@ async function claim(player, role) {
 }
 
 async function main() {
-  const creator = await api("/api/rooms", { method: "POST", body: JSON.stringify({ name: "Avery" }) });
-  const names = ["Blair", "Casey", "Drew", "Eden", "Flynn"];
-  const others = [];
+  const screenRoom = await api("/api/rooms", { method: "POST", body: JSON.stringify({ screen: true }) });
+  assert(screenRoom.code && screenRoom.view.players.length === 0, "big screen room starts with 0 players");
+  let screen = await stage(screenRoom.code);
+  assert(screen.players.length === 0, "stage view starts empty");
+  assertNoSpoilers(screen, "empty lobby");
+
+  const names = ["Avery", "Blair", "Casey", "Drew", "Eden", "Flynn"];
+  const phones = [];
   for (const name of names) {
+    phones.push(await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: screenRoom.code, name }) }));
+  }
+  screen = await stage(screenRoom.code);
+  assert(screen.players.length === 6, "six phones joined the big screen room");
+  const screenHost = phones[1];
+  const screenContestant = phones[2];
+  const critics = [phones[0], phones[3], phones[4], phones[5]];
+  await claim(screenHost, "host");
+  await claim(screenContestant, "contestant");
+  for (const critic of critics) await claim(critic, "guesser");
+  await act(screenHost, "startGame");
+
+  screen = await stage(screenRoom.code);
+  assert(screen.phase === "answering", "stage shows question phase");
+  assert(screen.question?.choices.length === 4, "stage shows 4 answers");
+  assert(screen.claimedIndex == null, "stage hides pick before lock");
+  assert(screen.criticCards.every((card) => card.vote == null), "stage hides votes during question");
+  assertNoSpoilers(screen, "question phase");
+
+  await act(screenContestant, "submitAnswer", { choiceIndex: 1 });
+  screen = await stage(screenRoom.code);
+  assert(screen.claimedIndex === 1, "stage highlights contestant pick");
+  assert(screen.claimedAnswer, "stage shows locked answer text");
+  assert(screen.reveal == null, "stage holds real answer after lock");
+  assertNoSpoilers(screen, "answer locked");
+
+  await act(screenHost, "openVoting");
+  await act(critics[0], "submitVote", { vote: "truth" });
+  screen = await stage(screenRoom.code);
+  assert(screen.votesLocked === 1, "one critic locked");
+  assert(screen.criticCards.find((card) => card.playerId === critics[0].playerId)?.locked === true, "stage shows locked in");
+  assert(screen.criticCards.every((card) => card.vote == null), "stage hides votes before 4/4");
+  assert(screen.votesRevealed === false, "votes not auto-revealed yet");
+  assertNoSpoilers(screen, "partial votes");
+
+  await act(critics[1], "submitVote", { vote: "bluff" });
+  await act(critics[2], "submitVote", { vote: "truth" });
+  await act(critics[3], "submitVote", { vote: "truth" });
+  screen = await stage(screenRoom.code);
+  assert(screen.votesLocked === 4, "all critics locked");
+  assert(screen.votesRevealed === true, "stage auto-reveals votes at 4/4");
+  assert(screen.criticCards.every((card) => card.vote === "truth" || card.vote === "bluff"), "stage shows each critic vote");
+  assert(screen.reveal == null, "stage still hides real answer at 4/4");
+  assertNoSpoilers(screen, "4/4 votes");
+
+  await act(screenHost, "reveal");
+  screen = await stage(screenRoom.code);
+  assert(screen.reveal?.correctAnswer, "stage shows real answer after host reveal");
+  assert(typeof screen.reveal?.toldTruth === "boolean", "stage shows truth vs bluff");
+  assert(screen.reveal?.climbed === true || screen.reveal?.caught === true, "stage shows climb or caught");
+
+  const creator = await api("/api/rooms", { method: "POST", body: JSON.stringify({ name: "Avery" }) });
+  const others = [];
+  for (const name of ["Blair", "Casey", "Drew", "Eden", "Flynn"]) {
     others.push(await api("/api/rooms/join", { method: "POST", body: JSON.stringify({ code: creator.code, name }) }));
   }
   const everyone = [creator, ...others];
@@ -91,7 +163,7 @@ async function main() {
   assert(cView.phase === "answering", "start game opens the first question");
   assert(cView.question && cView.you.role === "contestant", "contestant sees choices");
   assert(hostView.question && hostView.hostCorrectIndex !== null, "host sees the real answer");
-  assert(gView.question === null, "guessers wait on a distinct screen");
+  assert(gView.question, "critics see the question while the contestant answers");
 
   // Finish the opening trivia question, then run deterministic custom rounds.
   await act(contestant, "submitAnswer", { choiceIndex: 0 });
@@ -115,7 +187,7 @@ async function main() {
   cView = await view(nextContestant);
   assert(cView.question && cView.phase === "answering", "new contestant sees question");
   gView = await view(nextGuessers[0]);
-  assert(gView.question === null, "guessers do not see question while answering");
+  assert(gView.question, "critics see the question while answering");
   await act(nextContestant, "submitAnswer", { choiceIndex: 1 });
   cView = await view(nextContestant);
   gView = await view(nextGuessers[0]);

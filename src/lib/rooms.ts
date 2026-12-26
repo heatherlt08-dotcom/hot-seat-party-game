@@ -1,7 +1,7 @@
 import { sql } from "./db";
-import { GameError, createRoomState, findPlayer, joinRoom, leaderboardRows, publicView } from "./game";
+import { GameError, createEmptyRoomState, createRoomState, findPlayer, joinRoom, leaderboardRows, publicView, stageView } from "./game";
 import { newRoomCode, normalizeCode } from "./crypto";
-import type { PublicView, RoomState, ScoreRow } from "./types";
+import type { PublicView, RoomState, ScoreRow, StageView } from "./types";
 
 type RoomRow = { code: string; state: RoomState; updated_at: string };
 
@@ -42,6 +42,20 @@ async function persistLeaderboard(state: RoomState): Promise<void> {
   }
 }
 
+export async function createScreenRoom(): Promise<{ code: string; view: StageView }> {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const code = newRoomCode();
+    const state = createEmptyRoomState(code);
+    try {
+      await sql("insert into rooms (code, state) values ($1, $2::jsonb)", [code, JSON.stringify(state)]);
+      return { code, view: stageView(state) };
+    } catch {
+      continue;
+    }
+  }
+  throw new GameError("Could not create a room. Try again.", 500);
+}
+
 export async function createRoom(hostName: string): Promise<{ code: string; playerId: string; token: string; view: PublicView }> {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const code = newRoomCode();
@@ -70,6 +84,13 @@ export async function enterRoom(
     const player = findPlayer(state, joined.playerId, joined.token);
     return { code, playerId: joined.playerId, token: joined.token, view: publicView(state, player) };
   });
+}
+
+export async function readStageView(rawCode: string): Promise<StageView> {
+  const code = normalizeCode(rawCode);
+  if (code.length !== 4) throw new GameError("Enter a 4-letter room code.");
+  const state = await loadRoom(code);
+  return stageView(state);
 }
 
 export async function readView(rawCode: string, playerId: string, token: string): Promise<PublicView> {

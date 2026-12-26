@@ -109,3 +109,33 @@ export type PublicView = {
   hostCorrectIndex: number | null;
   hostVotes: { playerId: string; name: string; vote: Vote | null }[] | null;
 };
+
+export type StageCriticCard = {
+  playerId: string;
+  name: string;
+  locked: boolean;
+  vote: Vote | null;
+};
+
+export type StageView = {
+  code: string;
+  phase: Phase;
+  players: PublicPlayer[];
+  scores: ScoreRow[];
+  ladder: { points: number; safeHaven: boolean; label: string }[];
+  currentRung: number;
+  runPoints: number;
+  lastSafeHaven: number;
+  roundNumber: number;
+  question: { prompt: string; choices: string[]; tier: Tier } | null;
+  claimedIndex: number | null;
+  claimedAnswer: string | null;
+  criticCards: StageCriticCard[];
+  votesLocked: number;
+  votesRevealed: boolean;
+  reveal: PublicView["reveal"];
+  canStart: boolean;
+  seats: { host: number; contestant: number; guesser: number };
+  hostNote: string;
+  contestantName: string | null;
+};

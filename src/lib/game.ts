@@ -6,6 +6,7 @@ import type {
   Role,
   RoomState,
   ScoreRow,
+  StageView,
   Tier,
   TriviaQuestion,
   Vote,
@@ -40,6 +41,26 @@ function emptyScore(player: Player): ScoreRow {
 
 function refreshTotals(score: ScoreRow): void {
   score.totalPoints = score.hotSeatPoints + score.guesserPoints;
+}
+
+export function createEmptyRoomState(code: string): RoomState {
+  return {
+    code,
+    createdAt: now(),
+    updatedAt: now(),
+    phase: "lobby",
+    players: [],
+    scores: {},
+    usedQuestionIds: [],
+    customQuestions: [],
+    currentRung: -1,
+    runPoints: 0,
+    bankedThisRun: 0,
+    round: null,
+    lastSafeHaven: 0,
+    hostNote: "Scan the QR code. Everyone picks Host, Contestant, or Critic on their phone.",
+    roundNumber: 0,
+  };
 }
 
 export function createRoomState(code: string, hostName: string): { state: RoomState; playerId: string; token: string } {
@@ -472,11 +493,7 @@ export function rotateHotSeat(state: RoomState, actor: Player, nextContestantId?
 export function publicView(state: RoomState, viewer: Player): PublicView {
   const role = viewer.role;
   const round = state.round;
-  const showQuestion =
-    Boolean(round) &&
-    (state.phase === "answering"
-      ? role === "contestant" || role === "host"
-      : true);
+  const showQuestion = Boolean(round);
   const claimedIndex = round?.claimedIndex ?? null;
   const claimedAnswer =
     claimedIndex !== null && round ? round.question.choices[claimedIndex] ?? null : null;
@@ -556,6 +573,83 @@ export function publicView(state: RoomState, viewer: Player): PublicView {
             vote: round.votes[g.id] ?? null,
           }))
         : null,
+  };
+}
+
+export function stageView(state: RoomState): StageView {
+  const round = state.round;
+  const guessers = guessersOf(state);
+  const claimedIndex = round?.claimedIndex ?? null;
+  const claimedAnswer =
+    claimedIndex !== null && round ? round.question.choices[claimedIndex] ?? null : null;
+  const votesLocked = round ? Object.keys(round.votes).length : 0;
+  const votesRevealed = Boolean(round?.revealed) || votesLocked >= 4;
+  const revealed = Boolean(round?.revealed);
+  const contestant = state.players.find((p) => p.role === "contestant");
+
+  return {
+    code: state.code,
+    phase: state.phase,
+    players: state.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      online: now() - p.lastSeen < ONLINE_MS,
+      voted: Boolean(round?.votes[p.id]),
+    })),
+    scores: Object.values(state.scores).sort((a, b) => b.totalPoints - a.totalPoints || a.name.localeCompare(b.name)),
+    ladder: LADDER.map((rung) => ({ ...rung })),
+    currentRung: state.currentRung,
+    runPoints: state.runPoints,
+    lastSafeHaven: state.lastSafeHaven,
+    roundNumber: state.roundNumber,
+    question: round
+      ? { prompt: round.question.prompt, choices: [...round.question.choices], tier: round.question.tier }
+      : null,
+    claimedIndex: state.phase === "answering" ? null : claimedIndex,
+    claimedAnswer: state.phase === "answering" ? null : claimedAnswer,
+    criticCards: guessers.map((g) => ({
+      playerId: g.id,
+      name: g.name,
+      locked: Boolean(round?.votes[g.id]),
+      vote: votesRevealed ? (round?.votes[g.id] ?? null) : null,
+    })),
+    votesLocked,
+    votesRevealed,
+    reveal:
+      revealed && round && claimedIndex !== null
+        ? {
+            votes: guessers.map((g) => {
+              const vote = round.votes[g.id] ?? "bluff";
+              const toldTruth = Boolean(round.contestantCorrect);
+              return {
+                playerId: g.id,
+                name: g.name,
+                vote,
+                accurate: toldTruth ? vote === "truth" : vote === "bluff",
+              };
+            }),
+            correctIndex: round.question.correctIndex,
+            correctAnswer: round.question.choices[round.question.correctIndex] ?? "",
+            claimedIndex,
+            claimedAnswer: round.question.choices[claimedIndex] ?? "",
+            toldTruth: Boolean(round.contestantCorrect),
+            climbed: Boolean(round.climbed),
+            caught: Boolean(round.caught),
+            truthVotes: round.truthVotes ?? 0,
+          }
+        : null,
+    canStart:
+      state.players.some((p) => p.role === "host") &&
+      state.players.some((p) => p.role === "contestant") &&
+      guessers.length === 4,
+    seats: {
+      host: state.players.filter((p) => p.role === "host").length,
+      contestant: state.players.filter((p) => p.role === "contestant").length,
+      guesser: guessers.length,
+    },
+    hostNote: state.hostNote,
+    contestantName: contestant?.name ?? null,
   };
 }
 
