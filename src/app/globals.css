@@ -49,6 +49,7 @@ h1 {
   color: var(--gold-2);
   text-shadow: 0 0 24px rgba(240, 193, 75, 0.35);
 }
+.landing-title { margin-bottom: 22px; }
 
 .sub {
   text-align: center;

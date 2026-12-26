@@ -203,8 +203,7 @@ export function HotSeatApp() {
     return (
       <main className="app">
         <p className="brand">Living room party game</p>
-        <h1>HOT SEAT</h1>
-        <p className="sub">Laptop or TV on the big screen. Six phones. Truth or bluff. Points only.</p>
+        <h1 className="landing-title">HOT SEAT</h1>
         {code.length === 4 ? null : (
         <div className="panel">
           <button className="btn btn-gold" type="button" disabled={busy} onClick={openBigScreen}>
