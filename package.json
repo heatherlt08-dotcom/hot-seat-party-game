@@ -1,0 +1,13 @@
+{
+  "name": "hot-seat-party-game",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Hot Seat party game: single-file Node.js server with zero dependencies, ready for Render.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
