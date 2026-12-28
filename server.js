@@ -979,11 +979,16 @@ function cleanBaseUrl(value) {
 const ENV_PUBLIC_URL = cleanBaseUrl(process.env.PUBLIC_URL) || cleanBaseUrl(process.env.RENDER_EXTERNAL_URL);
 
 // Is this Host header a public hostname (not localhost / a LAN IP / a .local name)?
-function isPublicHost(hostHeader) {
+function hostName(hostHeader) {
   let h = String(hostHeader || "").trim().toLowerCase();
-  if (!h) return false;
+  if (!h) return "";
   if (h.startsWith("[")) { const end = h.indexOf("]"); h = end > 0 ? h.slice(1, end) : h.slice(1); } // [::1]:3000
   else h = h.replace(/:\d+$/, "");
+  return h;
+}
+
+function isPublicHost(hostHeader) {
+  const h = hostName(hostHeader);
   if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return false;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
     if (isPrivate(h) || /^127\./.test(h) || /^169\.254\./.test(h) || /^0\./.test(h)) return false;
@@ -993,18 +998,33 @@ function isPublicHost(hostHeader) {
   return h.includes(".");
 }
 
+function isProviderHost(hostHeader) {
+  const h = hostName(hostHeader);
+  return h.endsWith(".vercel.app") || h.endsWith(".vercel.sh");
+}
+
+function hostFromUrl(value) {
+  try { return new URL(String(value || "")).host; } catch (e) { return ""; }
+}
+
 // Per-request public base URL, so concurrent requests never mix URLs.
 const requestStore = new AsyncLocalStorage();
 
 function baseUrlForRequest(req) {
   if (ENV_PUBLIC_URL) return ENV_PUBLIC_URL;
   const headers = (req && req.headers) || {};
-  const fwdHost = String(headers["x-forwarded-host"] || "").split(",")[0].trim();
-  const host = fwdHost || String(headers.host || "").trim();
-  if (isPublicHost(host)) {
+  const candidates = [
+    hostFromUrl(headers.origin),
+    hostFromUrl(headers.referer),
+    String(headers["x-forwarded-host"] || "").split(",")[0].trim(),
+    String(headers.host || "").trim(),
+  ];
+  const publicHost = candidates.find((host) => isPublicHost(host) && !isProviderHost(host))
+    || candidates.find((host) => isPublicHost(host));
+  if (publicHost) {
     let proto = String(headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
-    if (proto !== "http" && proto !== "https") proto = "https"; // public host behind the Render proxy is https
-    return proto + "://" + host;
+    if (proto !== "http" && proto !== "https") proto = "https"; // public host behind the proxy is https
+    return proto + "://" + publicHost;
   }
   // Local Wi-Fi play: keep showing the laptop's LAN address so phones can reach it.
   return LAN_URL;
