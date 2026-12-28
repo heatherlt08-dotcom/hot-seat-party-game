@@ -1187,3 +1187,5 @@ setInterval(sweepRooms, 60 * 1000).unref();
 })();
 
 process.on("SIGINT", () => { console.log("\nHot Seat stopped. Thanks for playing!"); process.exit(0); });
+
+module.exports = server;

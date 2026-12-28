@@ -5,7 +5,8 @@
   "description": "Hot Seat party game: single-file Node.js server with zero dependencies, ready for Render.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "vercel-build": "node --check server.js"
   },
   "engines": {
     "node": ">=18"
