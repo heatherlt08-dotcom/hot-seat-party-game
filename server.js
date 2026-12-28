@@ -1112,14 +1112,16 @@ async function handle(req, res) {
   throw new GameError("Not found.", 404);
 }
 
-const server = http.createServer((req, res) => {
+function requestHandler(req, res) {
   requestStore.run({ baseUrl: baseUrlForRequest(req) }, () => handle(req, res)).catch((err) => {
     const status = err instanceof GameError ? err.status : 500;
     if (!(err instanceof GameError)) console.error(err);
     if (!res.headersSent) json(res, status, { error: err.message || "Something went wrong." });
     else res.end();
   });
-});
+}
+
+const server = http.createServer(requestHandler);
 
 function listenOn(port, attemptsLeft) {
   return new Promise((resolve, reject) => {
@@ -1135,7 +1137,13 @@ function listenOn(port, attemptsLeft) {
     };
     server.once("error", onError);
     server.once("listening", onListening);
-    server.listen(port, "0.0.0.0");
+    const ret = server.listen(port, "0.0.0.0");
+    // Some hosts stub listen() and bind the exported server themselves.
+    if (ret === server && !server.listening) {
+      server.removeListener("error", onError);
+      server.removeListener("listening", onListening);
+      resolve(port);
+    }
   });
 }
 
@@ -1188,4 +1196,5 @@ setInterval(sweepRooms, 60 * 1000).unref();
 
 process.on("SIGINT", () => { console.log("\nHot Seat stopped. Thanks for playing!"); process.exit(0); });
 
-module.exports = server;
+module.exports = requestHandler;
+module.exports.server = server;
